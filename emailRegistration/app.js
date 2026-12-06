@@ -4,6 +4,13 @@ import cors from 'cors';
 import waitlistRouter from './waitlistRouter.js';
 import ApiError from './ApiError.js';
 import ApiResponse from './ApiResponse.js';
+import { createHash, timingSafeEqual } from 'crypto';
+// Constant-time string compare: hash both sides so lengths match, then timingSafeEqual.
+const safeEqual = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  return timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
+};
+
 
 dotenv.config();
 
@@ -57,7 +64,7 @@ app.use('/api', (req, res, next) => {
   // Require API key for requests without origin or from non-allowed origins
   const apiKey = req.headers['x-api-key'] || req.query.apiKey;
   
-  if (!apiKey || apiKey !== process.env.API_KEY) {
+  if (!apiKey || !safeEqual(apiKey, process.env.API_KEY)) {
     return res.status(401).json(
       new ApiResponse(401, null, 'Unauthorized: Valid API key required for non-frontend access')
     );
